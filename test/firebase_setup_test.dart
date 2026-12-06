@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cocon/apps/registry.dart';
 import 'package:cocon/core/settings.dart';
 import 'package:cocon/couple/firebase_setup.dart';
+import 'package:cocon/couple/pairing.dart';
 
 void main() {
   final googleServices = jsonEncode({
@@ -76,5 +78,13 @@ void main() {
     expect(Person.b.other, Person.a);
     expect(Person.fromName('b'), Person.b);
     expect(Person.fromName('axel'), isNull);
+  });
+
+  test('Erreurs Firebase traduites', () {
+    final notStarted = FirebaseAuthException(
+        code: 'unknown', message: 'An internal error has occurred. [ CONFIGURATION_NOT_FOUND ]');
+    expect(friendlyCloudError(notStarted), contains('étape 2'));
+    final other = FirebaseAuthException(code: 'unknown', message: 'Quelque chose');
+    expect(friendlyCloudError(other), contains('Quelque chose'));
   });
 }

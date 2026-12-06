@@ -35,11 +35,24 @@ String friendlyCloudError(Object e) {
     return 'Firebase ne répond pas : vérifie la connexion internet, et que la base Firestore est bien créée (étape 3 du guide).';
   }
   if (e is FirebaseAuthException) {
-    if (e.code == 'operation-not-allowed' || e.code == 'admin-restricted-operation') {
-      return 'La connexion « Anonyme » n\'est pas activée dans Firebase (étape 2 du guide).';
+    final msg = (e.message ?? '').toUpperCase();
+    if (e.code == 'operation-not-allowed' ||
+        e.code == 'admin-restricted-operation' ||
+        msg.contains('CONFIGURATION_NOT_FOUND') ||
+        msg.contains('OPERATION_NOT_ALLOWED') ||
+        msg.contains('ADMIN_ONLY_OPERATION')) {
+      return 'L\'authentification Firebase n\'est pas activée : dans la console, '
+          'ouvre Authentication, clique sur « Commencer », puis active « Anonyme » '
+          'et enregistre (étape 2 du guide). Réessaie ensuite.';
     }
-    if (e.code.contains('api-key')) return 'Clé Firebase refusée : réimporte le fichier google-services.json.';
-    return 'Connexion à Firebase impossible (${e.code}).';
+    if (e.code.contains('api-key') || msg.contains('API KEY') || msg.contains('API_KEY')) {
+      return 'Clé Firebase refusée : réimporte le fichier google-services.json '
+          'téléchargé à l\'étape 5 du guide.';
+    }
+    if (e.code == 'network-request-failed' || msg.contains('NETWORK')) {
+      return 'Firebase injoignable : vérifie la connexion internet.';
+    }
+    return 'Connexion à Firebase impossible (${e.code}) : ${e.message ?? ''}';
   }
   if (e is FirebaseException) {
     if (e.code == 'permission-denied') {
