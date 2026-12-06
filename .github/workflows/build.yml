@@ -33,20 +33,6 @@ jobs:
           flutter-version: 3.47.x
           cache: true
 
-      # Clé de signature stable (secrets RELEASE_KEYSTORE_*). Sans elle, chaque
-      # APK aurait une clé différente et ne s'installerait pas par-dessus.
-      - name: Install signing key
-        env:
-          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$RELEASE_KEYSTORE_B64" ]; then
-            echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
-            echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
-          elif [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "::error::Secret RELEASE_KEYSTORE_B64 absent : pas de publication avec une clé temporaire"
-            exit 1
-          fi
-
       - name: Generate Android and web projects
         run: |
           flutter create --platforms=android --org com.axelbourgeon --project-name cocon .
@@ -73,10 +59,26 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
+      # Clé de signature stable (secrets RELEASE_KEYSTORE_*). Sans elle, chaque
+      # APK aurait une clé différente et ne s'installerait pas par-dessus.
+      - name: Install signing key
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_B64" ]; then
+            echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          elif [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "::error::Secret RELEASE_KEYSTORE_B64 absent : pas de publication avec une clé temporaire"
+            exit 1
+          fi
+
       - name: Build APK
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
+          # Repasse le correctif Android : la config de signature dépend de la clé installée juste avant.
+          python3 scripts/patch_android.py > /dev/null
           flutter build apk --release --build-number=${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-release.apk cocon.apk
 
