@@ -1,15 +1,29 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/settings.dart';
+import 'core/web_env.dart';
 import 'couple/firebase_setup.dart';
 import 'couple/notifier.dart';
 import 'home/home_page.dart';
 import 'home/welcome_page.dart';
 
-Future<void> main() async {
+void main() {
+  runZonedGuarded(_start, (Object e, StackTrace s) {
+    debugPrint('Cocon : erreur $e $s');
+    if (!_started) showStartupError('$e $s');
+  });
+}
+
+bool _started = false;
+
+Future<void> _start() async {
   WidgetsFlutterBinding.ensureInitialized();
+  debugPrint('Cocon : démarrage');
   final AppSettings settings = await AppSettings.load();
+  debugPrint('Cocon : réglages lus');
   await FirebaseSetup.load();
   // Version web ouverte par un lien d'invitation (QR code scanné avec
   // l'appareil photo) : l'invitation est dans l'adresse, après le #.
@@ -19,6 +33,8 @@ Future<void> main() async {
   } catch (_) {}
   final String? invite = fragment.contains(Invite.prefix) ? fragment : null;
   runApp(CoconApp(settings, invite: invite));
+  _started = true;
+  debugPrint('Cocon : appli lancée');
   // Alertes du couple (sans effet tant que les téléphones ne sont pas
   // reliés). Une erreur réseau ne doit pas empêcher l'appli de démarrer.
   CoupleNotifier.start(settings).catchError((Object _) {});
