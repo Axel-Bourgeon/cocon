@@ -70,7 +70,9 @@ class CoconApp extends StatelessWidget {
           locale: const Locale('fr', 'FR'),
           supportedLocales: const <Locale>[Locale('fr', 'FR')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: _Root(settings: settings, invite: invite),
+          onGenerateRoute: (RouteSettings _) => MaterialPageRoute<void>(
+            builder: (_) => _Root(settings: settings, invite: invite),
+          ),
           // L'adresse web peut contenir une invitation : on l'ignore comme route.
           onGenerateInitialRoutes: (String _) => <Route<dynamic>>[
             MaterialPageRoute<void>(builder: (_) => _Root(settings: settings, invite: invite)),
