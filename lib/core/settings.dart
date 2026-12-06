@@ -10,9 +10,9 @@ const String kBabyBannerId = 'bandeau_bebe';
 
 /// Où en est le couple côté bébé (pour le bandeau de l'accueil).
 enum BabyMode {
-  none('Pas de bébé'),
-  expected('Bébé attendu'),
-  born('Bébé est né');
+  none('Aucun'),
+  expected('Attendu'),
+  born('Né');
 
   const BabyMode(this.label);
   final String label;
