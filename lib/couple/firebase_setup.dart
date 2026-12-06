@@ -87,7 +87,11 @@ class FirebaseSetup {
         ((c['client_info'] as Map?)?['android_client_info'] as Map?)?['package_name'] as String?;
     final client = clients.firstWhere((c) => package(c) == kAndroidPackage, orElse: () => clients.first);
     final keys = client['api_key'];
-    final apiKey = keys is List && keys.isNotEmpty ? (keys.first as Map?)?['current_key'] as String? : null;
+    String? apiKey;
+    if (keys is List && keys.isNotEmpty && keys.first is Map) {
+      final key = (keys.first as Map)['current_key'];
+      if (key is String) apiKey = key;
+    }
     final appId = (client['client_info'] as Map?)?['mobilesdk_app_id'] as String?;
     return optionsFromMap({
       'k': apiKey,
