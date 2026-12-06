@@ -73,7 +73,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
-      - name: Build APK + web
+      - name: Build APK
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |

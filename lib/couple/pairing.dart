@@ -144,9 +144,9 @@ class _PairingPanelState extends State<PairingPanel> {
   }
 
   Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
-    final bytes = result?.files.single.bytes;
-    if (bytes == null) return;
+    final file = await FilePicker.pickFile();
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
     await _create(utf8.decode(bytes, allowMalformed: true));
   }
 
