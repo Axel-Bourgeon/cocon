@@ -26,6 +26,7 @@ Cocon ne demande ni e-mail ni mot de passe : chaque téléphone se connecte de f
 1. Dans le menu de gauche, ouvre **Créer** (ou *Build*) → **Authentication**, puis clique sur **Commencer**.
 2. Dans l'onglet **Méthode de connexion**, choisis **Anonyme**.
 3. Active l'interrupteur et clique sur **Enregistrer**.
+4. Vérifie : la ligne **Anonyme** doit apparaître comme **Activé**. Sans ça, l'appli affiche une erreur à l'étape 7.
 
 ## 3. Créer la base de données Firestore
 
@@ -142,7 +143,7 @@ Le QR code reste disponible dans **Réglages → Notre espace** (pour un télép
 
 | Message de l'appli | Que faire |
 |---|---|
-| La connexion « Anonyme » n'est pas activée | Refaire l'étape 2. |
+| L'authentification Firebase n'est pas activée, ou « Connexion à Firebase impossible (unknown) » | Refaire l'étape 2 : sans le clic sur **Commencer** puis l'activation d'**Anonyme**, rien ne marche. |
 | La base Firestore n'existe pas encore | Refaire l'étape 3. |
 | Firebase refuse l'accès | Les règles ne sont pas publiées : refaire l'étape 4. |
 | Ce n'est pas un fichier google-services.json | Le fichier choisi n'est pas le bon : refaire l'étape 5. |
