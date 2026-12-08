@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Tuiles masquées tant que le couple ne les a pas activées : elles ouvrent
 /// d'autres applis, que tout le monde n'utilise pas.
-const List<String> kDefaultHiddenTiles = <String>['habitkit', 'discord', 'agenda'];
+const List<String> kDefaultHiddenTiles = <String>['habitkit', 'discord', 'agenda', kBabyBannerId];
 
 /// Bandeau bébé de l'accueil (masquable comme une tuile).
 const String kBabyBannerId = 'bandeau_bebe';
@@ -15,6 +15,13 @@ enum BabyMode {
   born('Né');
 
   const BabyMode(this.label);
+
+  /// Libellé des réglages (deux choix seulement, plus de place).
+  String get longLabel => switch (this) {
+        BabyMode.none => 'Aucun',
+        BabyMode.expected => 'Pas encore né',
+        BabyMode.born => 'Déjà né',
+      };
   final String label;
 }
 

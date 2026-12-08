@@ -45,12 +45,24 @@ String dayLabel(DateTime d) {
 /// Formulaire des infos partagées. [me] : la personne de ce téléphone (pour
 /// écrire « Ton prénom »), null si pas encore connue (= personne A).
 class ProfileForm extends StatefulWidget {
-  const ProfileForm({super.key, required this.draft, this.me, this.showNames = true, this.showDates = true});
+  const ProfileForm({
+    super.key,
+    required this.draft,
+    this.me,
+    this.showNames = true,
+    this.showDates = true,
+    this.showBaby = true,
+    this.babyChoices = BabyMode.values,
+  });
 
   final ProfileDraft draft;
   final Person? me;
   final bool showNames;
   final bool showDates;
+  final bool showBaby;
+
+  /// Choix proposés pour le bébé (sans « Aucun » dans les réglages).
+  final List<BabyMode> babyChoices;
 
   @override
   State<ProfileForm> createState() => _ProfileFormState();
@@ -135,22 +147,33 @@ class _ProfileFormState extends State<ProfileForm> {
           first: DateTime(1950),
           last: now,
         ),
-        const SizedBox(height: 8),
-        Text('Bébé', style: text.titleSmall),
+      ],
+      if (widget.showBaby) ...<Widget>[
+        if (widget.showDates) ...<Widget>[
+          const SizedBox(height: 8),
+          Text('Bébé', style: text.titleSmall),
+        ],
         const SizedBox(height: 8),
         SegmentedButton<BabyMode>(
           showSelectedIcon: false,
+          emptySelectionAllowed: true,
           segments: <ButtonSegment<BabyMode>>[
-            for (final BabyMode m in BabyMode.values) ButtonSegment<BabyMode>(value: m, label: Text(m.label, textAlign: TextAlign.center)),
+            for (final BabyMode m in widget.babyChoices)
+              ButtonSegment<BabyMode>(
+                value: m,
+                label: Text(widget.babyChoices.length < 3 ? m.longLabel : m.label, textAlign: TextAlign.center),
+              ),
           ],
-          selected: <BabyMode>{d.babyMode},
-          onSelectionChanged: (Set<BabyMode> s) => setState(() => d.babyMode = s.first),
+          selected: <BabyMode>{if (widget.babyChoices.contains(d.babyMode)) d.babyMode},
+          onSelectionChanged: (Set<BabyMode> s) {
+            if (s.isNotEmpty) setState(() => d.babyMode = s.first);
+          },
         ),
         if (d.babyMode == BabyMode.expected)
           _dateTile(
             title: 'Premier jour des dernières règles',
             value: d.lastPeriod,
-            empty: 'Pour le décompte et les semaines de grossesse',
+            empty: 'À indiquer pour le décompte et les semaines de grossesse',
             onPicked: (DateTime v) => d.lastPeriod = v,
             first: now.subtract(const Duration(days: 320)),
             last: now,
@@ -159,7 +182,7 @@ class _ProfileFormState extends State<ProfileForm> {
           _dateTile(
             title: 'Date de naissance',
             value: d.birth,
-            empty: 'Pour afficher son âge',
+            empty: 'À indiquer pour afficher son âge',
             onPicked: (DateTime v) => d.birth = v,
             first: DateTime(now.year - 18),
             last: now,
@@ -167,7 +190,7 @@ class _ProfileFormState extends State<ProfileForm> {
           TextField(
             controller: _baby,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Prénom du bébé (facultatif)'),
+            decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'Prénom du bébé'),
             onChanged: (String v) => d.babyName = v,
           ),
         ],
@@ -178,9 +201,12 @@ class _ProfileFormState extends State<ProfileForm> {
 
 /// Liste des modules (tuiles) à afficher ou masquer, par catégorie.
 class ModulesList extends StatelessWidget {
-  const ModulesList({super.key, required this.isHidden, required this.onToggle});
+  const ModulesList({super.key, required this.isHidden, required this.onToggle, this.showBabyBanner = true});
 
   final bool Function(String id) isHidden;
+
+  /// Interrupteur du bandeau bébé (il a sa propre section dans les réglages).
+  final bool showBabyBanner;
   final void Function(String id, bool visible) onToggle;
 
   @override
@@ -201,7 +227,7 @@ class ModulesList extends StatelessWidget {
           padding: const EdgeInsets.only(top: 12, bottom: 4),
           child: Text(c.label, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
         ),
-        if (c == TileCategory.couple)
+        if (c == TileCategory.couple && showBabyBanner)
           sw(kBabyBannerId, Icons.child_friendly_outlined, 'Bandeau bébé (accueil)', 'Décompte ou âge du bébé'),
         for (final SubApp a in apps.where((SubApp a) => a.category == c))
           sw(a.id, a.icon, a.title, a.external ? '${a.subtitle} · ouvre une autre appli' : a.subtitle),

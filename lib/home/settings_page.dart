@@ -71,14 +71,28 @@ class _SettingsPageState extends State<SettingsPage> {
                   title: Text(settings.coupleTitle),
                   subtitle: Text(<String>[
                     if (settings.togetherSince != null) 'Ensemble depuis le ${dayLabel(settings.togetherSince!)}',
-                    if (settings.babyMode == BabyMode.expected && settings.lastPeriod != null) 'Bébé attendu',
-                    if (settings.babyMode == BabyMode.born && settings.birthDate != null)
-                      '${settings.babyName.isEmpty ? 'Bébé' : settings.babyName} né·e le ${dayLabel(settings.birthDate!)}',
-                  ].join('\n').ifEmpty('Prénoms, dates, bébé')),
+                  ].join('\n').ifEmpty('Prénoms, date de rencontre')),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: () => Navigator.of(context).push<void>(
                     MaterialPageRoute<void>(builder: (_) => _ProfilePage(settings)),
                   ),
+                ),
+                _sectionTitle(context, 'Bébé'),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.child_friendly_outlined),
+                  title: const Text("Bandeau bébé sur l'accueil"),
+                  subtitle: const Text('Grossesse restante, ou âge du bébé'),
+                  value: !settings.isHidden(kBabyBannerId),
+                  onChanged: (bool v) => v ? settings.showTile(kBabyBannerId) : settings.hideTile(kBabyBannerId),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.cake_outlined),
+                  title: Text(babySummary(settings)),
+                  subtitle: const Text('Pas encore né, ou déjà né (prénom, date de naissance)'),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => openBabyProfile(context, settings),
                 ),
                 _sectionTitle(context, 'Ce téléphone est celui de'),
                 SizedBox(
@@ -144,6 +158,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 ModulesList(
+                  showBabyBanner: false,
                   isHidden: settings.isHidden,
                   onToggle: (String id, bool visible) => visible ? settings.showTile(id) : settings.hideTile(id),
                 ),
@@ -234,11 +249,69 @@ class _ProfilePageState extends State<_ProfilePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Nous')),
       body: ListView(padding: const EdgeInsets.all(24), children: <Widget>[
-        ProfileForm(draft: _draft, me: widget.settings.me),
+        ProfileForm(draft: _draft, me: widget.settings.me, showBaby: false),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: () async {
             await _draft.save(widget.settings);
+            if (context.mounted) Navigator.of(context).pop();
+          },
+          child: const Text('Enregistrer'),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Résumé du bébé pour les réglages.
+String babySummary(AppSettings s) {
+  final String who = s.babyName.isEmpty ? 'Bébé' : s.babyName;
+  switch (s.babyMode) {
+    case BabyMode.expected:
+      return s.lastPeriod == null ? 'Pas encore né (date à indiquer)' : 'Pas encore né';
+    case BabyMode.born:
+      return s.birthDate == null ? '$who : date de naissance à indiquer' : '$who, né·e le ${dayLabel(s.birthDate!)}';
+    case BabyMode.none:
+      return 'À renseigner';
+  }
+}
+
+/// Ouvre la fiche du bébé.
+Future<void> openBabyProfile(BuildContext context, AppSettings settings) =>
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => _BabyProfilePage(settings)));
+
+/// Bébé pas encore né (décompte de grossesse) ou déjà né (prénom, date de
+/// naissance, âge). Partagé avec l'autre téléphone.
+class _BabyProfilePage extends StatefulWidget {
+  const _BabyProfilePage(this.settings);
+
+  final AppSettings settings;
+
+  @override
+  State<_BabyProfilePage> createState() => _BabyProfilePageState();
+}
+
+class _BabyProfilePageState extends State<_BabyProfilePage> {
+  late final ProfileDraft _draft = ProfileDraft.from(widget.settings);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bébé')),
+      body: ListView(padding: const EdgeInsets.all(24), children: <Widget>[
+        ProfileForm(
+          draft: _draft,
+          me: widget.settings.me,
+          showNames: false,
+          showDates: false,
+          babyChoices: const <BabyMode>[BabyMode.expected, BabyMode.born],
+        ),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: () async {
+            await _draft.save(widget.settings);
+            // Renseigner le bébé, c'est vouloir voir le bandeau.
+            if (_draft.babyMode != BabyMode.none) await widget.settings.showTile(kBabyBannerId);
             if (context.mounted) Navigator.of(context).pop();
           },
           child: const Text('Enregistrer'),

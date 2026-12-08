@@ -6,6 +6,7 @@ import '../apps/registry.dart';
 import '../core/settings.dart';
 import '../core/together.dart';
 import '../couple/attention.dart';
+import 'profile_widgets.dart';
 import 'settings_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -275,32 +276,46 @@ class _CategoryStrip extends StatelessWidget {
 /// Décompte jusqu'à la naissance du bébé (avec la semaine de grossesse),
 /// ou âge du bébé une fois né.
 class _BabyCard extends StatelessWidget {
-  const _BabyCard({required this.title, this.detail, this.progress});
+  const _BabyCard({required this.title, this.detail, this.progress, this.settings});
 
   final String title;
   final String? detail;
   final double? progress;
 
-  /// null si le bandeau est masqué ou sans objet.
+  /// Pour ouvrir la fiche du bébé d'un toucher.
+  final AppSettings? settings;
+
+  /// null si le bandeau est masqué. S'il manque une info, le bandeau invite
+  /// à la compléter.
   static Widget? of(AppSettings s) {
     if (s.isHidden(kBabyBannerId)) return null;
     final DateTime now = DateTime.now();
     final DateTime today = DateTime.utc(now.year, now.month, now.day);
+    final String who = s.babyName.isEmpty ? 'Bébé' : s.babyName;
     if (s.babyMode == BabyMode.expected && s.lastPeriod != null) {
       final BabyCountdown b = BabyCountdown(s.lastPeriod!, today);
       return _BabyCard(
         title: b.label,
         detail: b.pregnancyLabel.isEmpty ? null : '${b.pregnancyLabel} · ${b.monthLabel}\nPrévu le ${b.dueLabel}',
         progress: b.pregnancyLabel.isEmpty ? null : b.progress,
+        settings: s,
       );
     }
     if (s.babyMode == BabyMode.born && s.birthDate != null) {
       final String age = babyAgeLabel(s.birthDate!, today);
-      if (age.isEmpty) return null;
-      final String who = s.babyName.isEmpty ? 'Bébé' : s.babyName;
-      return _BabyCard(title: '$who a $age');
+      return _BabyCard(
+        title: age.isEmpty ? '$who arrive bientôt' : '$who a $age',
+        detail: 'Né·e le ${dayLabel(s.birthDate!)}',
+        settings: s,
+      );
     }
-    return null;
+    return _BabyCard(
+      title: who,
+      detail: s.babyMode == BabyMode.expected
+          ? 'Touche ici pour indiquer le début de la grossesse'
+          : 'Touche ici pour indiquer sa date de naissance',
+      settings: s,
+    );
   }
 
   @override
@@ -312,7 +327,10 @@ class _BabyCard extends StatelessWidget {
       child: Material(
         color: scheme.tertiaryContainer.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(24),
-        child: Padding(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: settings == null ? null : () => openBabyProfile(context, settings!),
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
           child: Row(
             children: <Widget>[
@@ -335,6 +353,8 @@ class _BabyCard extends StatelessWidget {
                         detail!,
                         style: theme.textTheme.bodySmall?.copyWith(color: scheme.onTertiaryContainer),
                       ),
+                    ],
+                    if (progress != null) ...<Widget>[
                       const SizedBox(height: 8),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
@@ -351,6 +371,7 @@ class _BabyCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
