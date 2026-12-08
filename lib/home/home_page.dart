@@ -302,9 +302,8 @@ class _BabyCard extends StatelessWidget {
       );
     }
     if (s.babyMode == BabyMode.born && s.birthDate != null) {
-      final String age = babyAgeLabel(s.birthDate!, today);
       return _BabyCard(
-        title: age.isEmpty ? '$who arrive bientôt' : '$who a $age',
+        title: babyTitle(who, s.birthDate!, today),
         detail: 'Né·e le ${dayLabel(s.birthDate!)}',
         settings: s,
       );

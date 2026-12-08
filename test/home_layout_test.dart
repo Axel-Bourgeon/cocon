@@ -14,6 +14,7 @@ void main() {
       'settings.babyMode': 'born',
       'settings.birth': '2026-11-20',
       'settings.babyName': 'Rose',
+      'settings.hiddenTiles': <String>['habitkit', 'discord', 'agenda'],
     });
     final settings = await AppSettings.load();
     tester.view.physicalSize = const Size(1080, 2340);
@@ -26,7 +27,7 @@ void main() {
     expect(find.text('Léa & Hugo'), findsOneWidget);
     expect(find.textContaining('Ensemble depuis'), findsOneWidget);
     expect(find.textContaining('Rose a '), findsOneWidget);
-    expect(find.text('HabitKit'), findsNothing); // masqué par défaut
+    expect(find.text('HabitKit'), findsNothing); // masqué
     expect(find.text('Fourmis'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -118,6 +118,25 @@ String babyAgeLabel(DateTime birth, DateTime today) {
   return s.months == 0 ? n(s.years, 'an', 'ans') : '${n(s.years, 'an', 'ans')} et ${s.months} mois';
 }
 
+/// Titre du bandeau une fois bébé né : « Rose a 3 semaines », « Rose est
+/// né·e aujourd'hui ! ».
+String babyTitle(String who, DateTime birth, DateTime today) {
+  final DateTime day = DateTime.utc(birth.year, birth.month, birth.day);
+  final int days = today.difference(day).inDays;
+  if (days < 0) return '$who arrive bientôt';
+  if (days == 0) return "$who est né·e aujourd'hui !";
+  return '$who a ${babyAgeLabel(day, today)}';
+}
+
+/// « 1er mai 2027 ».
+String longDateLabel(DateTime d) {
+  const List<String> months = <String>[
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin', //
+    'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+  ];
+  return '${d.day == 1 ? '1er' : d.day} ${months[d.month - 1]} ${d.year}';
+}
+
 /// 3417 → « 3 417 » (espace fine insécable).
 String formatThousands(int n) {
   final String s = n.toString();
